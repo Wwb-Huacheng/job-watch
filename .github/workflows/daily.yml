@@ -1,0 +1,34 @@
+name: daily-job-monitor
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 运行监控脚本
+        env:
+          SENDKEY: ${{ secrets.SENDKEY }}
+        run: python main.py
+
+      - name: 把新结果提交回仓库
+        run: |
+          git config user.name "job-monitor-bot"
+          git config user.email "bot@localhost"
+          git add result.md seen.json
+          git diff --cached --quiet || git commit -m "daily update $(date +%F)"
+          git push
